@@ -1,3 +1,4 @@
+import { useTheme } from "@/lib/themeContext";
 import { businessDate } from "@/lib/businessDate";
 import { useState, useEffect, useRef } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -10,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { supabase } from "@/integrations/supabase/client";
 import { isOnline } from "@/lib/offlineSync";
 import { cacheGetAll } from "@/lib/offlineDb";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useFollowupsAround } from "@/hooks/useOrtho";
 import { SyncStatusBadge } from "@/components/SyncStatusBadge";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
@@ -31,6 +32,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const [bgIdx, setBgIdx]       = useState(0);
   const [fading, setFading]     = useState(false);
   const navigate = useNavigate();
+  const scifi = useTheme().mode === "scifi";
+  const { pathname } = useLocation();
+  const commandDashboard = scifi && pathname === "/dashboard";
   const wrapRef  = useRef<HTMLDivElement>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine); // ✅ Offline banner
 
@@ -55,15 +59,21 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }, []);
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    if (scifi) return;
+    let transition: number | undefined;
+    const interval = window.setInterval(() => {
       setFading(true);
-      setTimeout(() => {
+      transition = window.setTimeout(() => {
         setBgIdx(prev => (prev + 1) % BG_IMAGES.length);
         setFading(false);
       }, 700);
     }, 6000);
-    return () => clearInterval(interval);
-  }, []);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(transition);
+      setFading(false);
+    };
+  }, [scifi]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -120,32 +130,35 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <SidebarProvider>
-      <div style={{ minHeight: "100vh", display: "flex", width: "100%", position: "relative" }}>
+      <div className="clinic-shell" data-command-dashboard={commandDashboard} style={{ minHeight: "100vh", display: "flex", width: "100%", position: "relative" }}>
 
-        {/* ── Animated Background ── */}
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 0,
-            backgroundImage: `url(${BG_IMAGES[bgIdx]})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            backgroundRepeat: "no-repeat",
-            opacity: fading ? 0 : 1,
-            transition: "opacity 0.7s ease-in-out",
-          }}
-        />
-        {/* Overlay — keeps text readable */}
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 1,
-            background: "rgba(235, 243, 255, 0.72)",
-            backdropFilter: "blur(1px)",
-          }}
-        />
+        {!scifi && <>
+          {/* ── Animated Background ── */}
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 0,
+              backgroundImage: `url(${BG_IMAGES[bgIdx]})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+              opacity: fading ? 0 : 1,
+              transition: "opacity 0.7s ease-in-out",
+            }}
+          />
+          {/* Overlay — keeps text readable */}
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 1,
+              background: "rgba(235, 243, 255, 0.72)",
+              backdropFilter: "blur(1px)",
+            }}
+          />
+
+        </>}
 
         {/* Sidebar */}
         <div style={{ position: "relative", zIndex: 10 }}>
@@ -157,7 +170,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {/* ── TOP HEADER ── */}
           <header
-            className="no-print flex-wrap lg:flex-nowrap"
+            className="clinic-toolbar no-print flex-wrap lg:flex-nowrap"
             style={{
               minHeight: "56px",
               display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -254,7 +267,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               {/* ── Global Quick Action: New Patient Admission (har page se accessible) ── */}
               <button
                 onClick={() => navigate("/opd")}
-                className="gap-2 zoom-hover"
+                className="clinic-toolbar-action gap-2 zoom-hover"
                 style={{
                   display: "flex", alignItems: "center", gap: "6px",
                   height: "36px", padding: "0 14px",
@@ -272,7 +285,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               </button>
 
               {/* Slide dots (desktop only; on a phone they only crowd the header) */}
-              <div className="hidden md:flex" style={{ gap: "5px", alignItems: "center" }}>
+              {!scifi && <div className="hidden md:flex" style={{ gap: "5px", alignItems: "center" }}>
                 {BG_IMAGES.map((_, i) => (
                   <button
                     key={i}
@@ -287,7 +300,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     }}
                   />
                 ))}
-              </div>
+              </div>}
 
               {/* Offline / sync status */}
               <SyncStatusBadge />
@@ -444,3 +457,4 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     </SidebarProvider>
   );
 }
+

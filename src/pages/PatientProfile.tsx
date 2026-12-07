@@ -2,7 +2,8 @@ import { patientXrays } from "@/lib/patientRecords";
 import { refreshClinicalUrl } from "@/lib/clinicalFiles";
 import { PatientStatement } from "@/components/PatientStatement";
 import { PaymentReceipts } from "@/components/PaymentReceipts";
-import { invoiceNumber } from "@/lib/invoiceNumber";
+import { medicineCharge, readMedicineItem } from "@/lib/medicineBilling";
+import { invoiceNumber, legacyInvoiceNumbers } from "@/lib/invoiceNumber";
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -23,6 +24,16 @@ import {
 
 type Tab = "bills" | "physio" | "xray" | "medicine";
 
+async function readProfileRecords(table: string) {
+  try {
+    return await cacheGetAll(table);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes(`Access denied for ${table}`)) return [];
+    throw error;
+  }
+}
+
+
 export default function PatientProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -33,6 +44,7 @@ export default function PatientProfile() {
   const [physio,   setPhysio]   = useState<any[]>([]);
   const [xrays,    setXrays]    = useState<any[]>([]);
   const [medicines,setMedicines]= useState<any[]>([]);
+  const [legacyMedicineLines, setLegacyMedicineLines] = useState<{ invoice: string; date: string; name: string; quantity: number; rate: number }[]>([]);
   const [loading,  setLoading]  = useState(true);
   const [activeTab,setActiveTab]= useState<Tab>("bills");
   const [editing,  setEditing]  = useState(false);
@@ -50,20 +62,49 @@ export default function PatientProfile() {
     const epoch=++loadEpoch.current;
     try {
       // Offline fallback — cache se lo
-      const [cachedPatients, cachedBills, cachedPhysio, cachedXrays, cachedMed, cachedFractureXrays, cachedCases] = await Promise.all([
+      const [cachedPatients, cachedBills, cachedPhysio, cachedXrays, cachedMed, cachedFractureXrays, cachedCases, entries, mappings] = await Promise.all([
         cacheGetAll("patients"),
-        cacheGetAll("billing"),
-        cacheGetAll("physiotherapy_sessions"),
-        cacheGetAll("xray_reports"),
-        cacheGetAll("patient_medicines"),
-        cacheGetAll("fracture_xrays"),
-        cacheGetAll("fracture_cases"),
+        readProfileRecords("billing"),
+        readProfileRecords("physiotherapy_sessions"),
+        readProfileRecords("xray_reports"),
+        readProfileRecords("patient_medicines"),
+        readProfileRecords("fracture_xrays"),
+        readProfileRecords("fracture_cases"),
+        readProfileRecords("medicine_entries"),
+        readProfileRecords("invoice_medicine_mapping"),
       ]);
 
       if(epoch!==loadEpoch.current)return;
       const pat = cachedPatients.find((p: any) => p.id.replace(/^local_/, "") === id.replace(/^local_/, "")) || null;
       setPatient(pat);
-      setBills(cachedBills.filter((b: any) => b.patient_id?.replace(/^local_/, "") === id.replace(/^local_/, "")).sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
+      const patientBills = cachedBills.filter((b: any) => b.patient_id?.replace(/^local_/, "") === id.replace(/^local_/, ""))
+        .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      setBills(patientBills);
+      const invoiceCounts = new Map<string, number>();
+      for (const bill of cachedBills) {
+        for (const alias of legacyInvoiceNumbers(bill.id, bill.invoice_number)) {
+          invoiceCounts.set(alias, (invoiceCounts.get(alias) || 0) + 1);
+        }
+      }
+      const entryByInvoice = new Map(entries.filter(entry => invoiceCounts.get(entry.invoice_no) === 1)
+        .map(entry => [entry.invoice_no, entry]));
+      const mappingsByEntry = new Map<string, typeof mappings>();
+      for (const mapping of mappings) {
+        const list = mappingsByEntry.get(mapping.entry_id) || [];
+        list.push(mapping);
+        mappingsByEntry.set(mapping.entry_id, list);
+      }
+      setLegacyMedicineLines(patientBills.flatMap(bill => {
+        const aliases = legacyInvoiceNumbers(bill.id, bill.invoice_number);
+        const entry = aliases.map(alias => entryByInvoice.get(alias)).find(Boolean);
+        return (mappingsByEntry.get(entry?.id) || []).map(mapping => ({
+          invoice: invoiceNumber(bill.id, bill.invoice_number),
+          date: bill.created_at,
+          name: mapping.medicine_name,
+          quantity: 1,
+          rate: Number(mapping.rate),
+        }));
+      }));
       setPhysio(cachedPhysio.filter((s: any) => s.patient_id?.replace(/^local_/, "") === id.replace(/^local_/, "")).sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
       setXrays(patientXrays(cachedXrays, cachedFractureXrays, id, cachedCases));
       setMedicines(cachedMed.filter((m: any) => m.patient_id?.replace(/^local_/, "") === id.replace(/^local_/, "")));
@@ -128,6 +169,17 @@ export default function PatientProfile() {
     } catch (e: any) { toast({ title: 'Report उपलब्ध नहीं है', description: e.message, variant: 'destructive' }); }
   };
 
+  const billedMedicineLines = bills.flatMap(bill =>
+    String(bill.service || "").split("|").flatMap((part) => {
+      const [name, amount = ""] = part.trim().split(":");
+      const line = readMedicineItem(name.trim(), amount);
+      return line ? [{ ...line, invoice: invoiceNumber(bill.id, bill.invoice_number), date: bill.created_at }] : [];
+    }));
+  const billedInvoices = new Set(billedMedicineLines.map(line => line.invoice));
+  const medicineBillLines = [...billedMedicineLines,
+    ...legacyMedicineLines.filter(line => !billedInvoices.has(line.invoice))]
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+
   const totalBilled = bills.reduce((s, b) => s + Math.max(Number(b.amount || 0) - Number(b.discount || 0), 0), 0);
   const totalPaid   = bills.reduce((s, b) => s + Number(b.amount_paid  || 0), 0);
   const totalDue = bills.reduce((s,b) => s + Math.max(Number(b.amount || 0) - Number(b.discount || 0) - Number(b.amount_paid || 0), 0), 0);
@@ -139,7 +191,7 @@ export default function PatientProfile() {
     { key: "bills",    label: "Bills",        icon: Receipt,      count: bills.length },
     { key: "physio",   label: "Physiotherapy",icon: Activity,     count: physio.length },
     { key: "xray",     label: "X-Ray",        icon: Image,        count: xrays.length },
-    { key: "medicine", label: "Medicines",    icon: ClipboardList,count: medicines.length },
+    { key: "medicine", label: "Medicines",    icon: ClipboardList,count: medicineBillLines.length + medicines.length },
   ];
 
   return (
@@ -177,8 +229,8 @@ export default function PatientProfile() {
                 <Button size="sm" variant="outline" onClick={startEdit} className="gap-1">
                   <Pencil className="h-3.5 w-3.5" /> Edit
                 </Button>
-                <Button size="sm" onClick={() => navigate(`/patient-medicine?patientId=${id}`)} className="gap-1">
-                  <Pill className="h-3.5 w-3.5" /> Medicine
+                <Button size="sm" onClick={() => navigate(`/add-medicine?patientId=${encodeURIComponent(id!)}`, { state: { patientName: patient.name } })} className="gap-1">
+                  <Pill className="h-3.5 w-3.5" /> Add Medicine
                 </Button>
               </div>
             </div>
@@ -279,7 +331,7 @@ export default function PatientProfile() {
                   <thead className="bg-muted/30">
                     <tr>
                       <th className="p-3 text-left">Invoice</th>
-                      <th className="p-3 text-left">Services</th>
+                      <th className="p-3 text-left">Services / Medicines</th>
                       <th className="p-3 text-left">Date</th>
                       <th className="p-3 text-right">Amount</th>
                       <th className="p-3 text-right">Paid</th>
@@ -296,7 +348,7 @@ export default function PatientProfile() {
                       return (
                         <tr key={b.id} className="hover:bg-muted/20">
                           <td className="p-3 font-mono text-xs">{invoiceNumber(b.id, b.invoice_number)}</td>
-                          <td className="p-3 max-w-[160px] truncate text-xs text-muted-foreground">{services}</td>
+                          <td className="p-3 min-w-[140px] max-w-[240px] break-words text-xs text-muted-foreground">{services}</td>
                           <td className="p-3 text-xs">{new Date(b.created_at).toLocaleDateString("en-IN")}</td>
                           <td className="p-3 text-right font-medium">₹{amt.toLocaleString("en-IN")}<small className="block">छूट ₹{Number(b.discount || 0).toLocaleString("en-IN")}</small></td>
                           <td className="p-3 text-right text-green-600">₹{paid.toLocaleString("en-IN")}</td>
@@ -400,40 +452,72 @@ export default function PatientProfile() {
             )
           )}
 
-          {/* ── Medicine Tab ── */}
           {activeTab === "medicine" && (
-            medicines.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground">Koi medicine record nahi hai</div>
-            ) : (
-              <div className="overflow-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/30">
-                    <tr>
-                      <th className="p-3 text-left">Medicine</th>
-                      <th className="p-3 text-left">Dosage</th>
-                      <th className="p-3 text-left">Duration</th>
-                      <th className="p-3 text-left">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {medicines.map(m => (
-                      <tr key={m.id} className="hover:bg-muted/20">
-                        <td className="p-3 font-medium">{m.medicines?.name || m.medicine_name || "—"}</td>
-                        <td className="p-3 text-sm">{m.dosage || "—"}</td>
-                        <td className="p-3 text-sm">{m.duration || "—"}</td>
-                        <td className="p-3 text-xs text-muted-foreground">
-                          {new Date(m.created_at).toLocaleDateString("en-IN")}
-                        </td>
+            <div className="space-y-4">
+              {medicineBillLines.length > 0 && (
+                <div className="overflow-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/30">
+                      <tr>
+                        <th className="p-3 text-left">Invoice</th>
+                        <th className="p-3 text-left">Medicine</th>
+                        <th className="p-3 text-right">Qty</th>
+                        <th className="p-3 text-right">Rate</th>
+                        <th className="p-3 text-right">Amount</th>
+                        <th className="p-3 text-left">Date</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )
+                    </thead>
+                    <tbody className="divide-y">
+                      {medicineBillLines.map((line, index) => (
+                        <tr key={`${line.invoice}-${index}`}>
+                          <td className="p-3 font-mono text-xs">{line.invoice}</td>
+                          <td className="p-3 font-medium">{line.name}</td>
+                          <td className="p-3 text-right">{line.quantity}</td>
+                          <td className="p-3 text-right">₹{line.rate.toLocaleString("en-IN")}</td>
+                          <td className="p-3 text-right">₹{medicineCharge(line).toLocaleString("en-IN")}</td>
+                          <td className="p-3 text-xs">{new Date(line.date).toLocaleDateString("en-IN")}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {medicineBillLines.length === 0 && medicines.length === 0 && (
+                <div className="p-8 text-center text-muted-foreground">No medicines recorded</div>
+              )}
+              {medicines.length > 0 && (
+                <div className="overflow-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/30">
+                      <tr>
+                        <th className="p-3 text-left">Medicine</th>
+                        <th className="p-3 text-left">Dosage</th>
+                        <th className="p-3 text-left">Duration</th>
+                        <th className="p-3 text-left">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {medicines.map(m => (
+                        <tr key={m.id} className="hover:bg-muted/20">
+                          <td className="p-3 font-medium">{m.medicines?.name || m.medicine_name || "—"}</td>
+                          <td className="p-3 text-sm">{m.dosage || "—"}</td>
+                          <td className="p-3 text-sm">{m.duration || "—"}</td>
+                          <td className="p-3 text-xs text-muted-foreground">
+                            {new Date(m.created_at).toLocaleDateString("en-IN")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           )}
+
         </div>
 
       </div>
     </DashboardLayout>
   );
 }
+

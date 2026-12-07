@@ -96,7 +96,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="border-r-0">
       <SidebarHeader style={{ padding: "0", background: "transparent" }}>
-        <div style={{
+        <div className="clinic-sidebar-brand" style={{
           padding: collapsed ? "16px 10px" : "16px",
           borderBottom: "1px solid rgba(255,255,255,0.08)",
           display: "flex", alignItems: "center", gap: "12px",
@@ -167,6 +167,7 @@ export function AppSidebar() {
                         activeClassName=""
                         onClick={() => { if (isMobile) setOpenMobile(false); }}
                         className="sidebar-link zoom-hover"
+                        data-main-navigation={["/dashboard", "/opd", "/billing", "/appointments", "/patient-search"].includes(item.url)}
                       >
                         <item.icon style={{
                           width: "16px", height: "16px", flexShrink: 0,
@@ -224,3 +225,4 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
+

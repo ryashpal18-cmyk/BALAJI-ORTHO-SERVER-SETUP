@@ -222,8 +222,7 @@ export default function OPD() {
         toast({ title: "मरीज सेव हो गया", description: "लेटरपैड प्रिंट स्क्रीन खुल रही है। मरीज का BAOR नंबर प्रिंट होगा।" });
         navigate(`/prescription?patientId=${encodeURIComponent(String(patientId))}`);
       } else {
-        toast({ title: "✅ Redirecting to Billing", description: "Patient saved — opening billing page..." });
-        setTimeout(() => navigate("/billing", { state: { patientId, patientName: regForm.name } }), 500);
+        navigate(`/add-medicine?patientId=${encodeURIComponent(String(patientId))}`, { state: { patientName: regForm.name } });
       }
 
       setRegForm({ name: "", mobile: "", age: "", gender: "", address: "" });
@@ -539,7 +538,7 @@ export default function OPD() {
                   <div className="flex flex-wrap gap-2 items-center">
                     {existingPatient && <span className="text-sm font-mono">Reg. No.: {existingPatient.registration_number || "नंबर उपलब्ध नहीं—प्रिंट स्क्रीन में जाँचें"}</span>}
                     <Button data-diagnostic-action="save-patient" type="submit" disabled={addPatient.isPending || mobileSearchStatus === "searching"} className="w-full sm:w-auto">
-                      {addPatient.isPending ? "Saving..." : mobileSearchStatus === "searching" ? "Checking..." : existingPatient ? "✅ Update & Continue" : "🆕 Register New Patient"}
+                      {addPatient.isPending ? "Saving..." : mobileSearchStatus === "searching" ? "Checking..." : existingPatient ? "Update & Add Medicine" : "Register & Add Medicine"}
                     </Button>
                     <Button type="submit" variant="outline" disabled={addPatient.isPending || mobileSearchStatus === "searching"} data-print-patient="true"><Printer className="h-4 w-4 mr-2" />Save & Prescription Print</Button>
                   </div>
@@ -682,3 +681,4 @@ export default function OPD() {
     </DashboardLayout>
   );
 }
+

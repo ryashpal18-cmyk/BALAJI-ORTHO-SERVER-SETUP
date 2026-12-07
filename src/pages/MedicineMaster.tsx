@@ -6,17 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Pill, Plus, Pencil, Trash2, Save, X } from "lucide-react";
 import { offlineFetch, offlineInsert, offlineUpdate, offlineDelete } from "@/lib/offlineQuery";
+import { type MedicineProduct } from "@/lib/medicineBilling";
 import { isOnline } from "@/lib/offlineSync";
 
-interface Medicine {
-  id: string;
-  name: string;
-  rate: number;
-  created_at?: string;
+export default function MedicineMaster() {
+  return <DashboardLayout><MedicineCatalog /></DashboardLayout>;
 }
 
-export default function MedicineMaster() {
-  const [medicines, setMedicines] = useState<Medicine[]>([]);
+export function MedicineCatalog() {
+  const [medicines, setMedicines] = useState<MedicineProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -29,7 +27,7 @@ export default function MedicineMaster() {
   const fetchMedicines = async () => {
     setLoading(true);
     try {
-      const rows = await offlineFetch<Medicine>("medicines", async () => {
+      const rows = await offlineFetch<MedicineProduct>("medicines", async () => {
         const { data, error } = await supabase
           .from("medicines" as any)
           .select("*")
@@ -47,13 +45,13 @@ export default function MedicineMaster() {
   useEffect(() => { fetchMedicines(); }, []);
 
   const handleAdd = async () => {
-    if (!newName.trim() || !newRate) {
-      toast({ title: "Error", description: "Name aur Rate dono bharo", variant: "destructive" });
+    if (!newName.trim() || !newRate.trim() || !Number.isFinite(Number(newRate)) || Number(newRate) < 0) {
+      toast({ title: "Error", description: "Enter a medicine name and a valid non-negative rate.", variant: "destructive" });
       return;
     }
     setSaving(true);
     try {
-      await offlineInsert("medicines", { name: newName.trim(), rate: parseFloat(newRate) });
+      await offlineInsert("medicines", { name: newName.trim(), rate: Number(newRate) });
       const online = await isOnline();
       toast({ title: online ? "✅ Medicine Add Ho Gayi!" : "📥 Offline save ho gayi — net aane par sync hogi" });
       setNewName(""); setNewRate(""); setAdding(false);
@@ -64,20 +62,20 @@ export default function MedicineMaster() {
     setSaving(false);
   };
 
-  const handleEdit = (m: Medicine) => {
+  const handleEdit = (m: MedicineProduct) => {
     setEditingId(m.id);
     setEditName(m.name);
     setEditRate(String(m.rate));
   };
 
   const handleSaveEdit = async (id: string) => {
-    if (!editName.trim() || !editRate) {
-      toast({ title: "Error", description: "Name aur Rate dono bharo", variant: "destructive" });
+    if (!editName.trim() || !editRate.trim() || !Number.isFinite(Number(editRate)) || Number(editRate) < 0) {
+      toast({ title: "Error", description: "Enter a medicine name and a valid non-negative rate.", variant: "destructive" });
       return;
     }
     setSaving(true);
     try {
-      await offlineUpdate("medicines", id, { name: editName.trim(), rate: parseFloat(editRate) });
+      await offlineUpdate("medicines", id, { name: editName.trim(), rate: Number(editRate) });
       const online = await isOnline();
       toast({ title: online ? "✅ Medicine Update Ho Gayi!" : "📥 Offline update ho gayi — net aane par sync hogi" });
       setEditingId(null);
@@ -101,8 +99,7 @@ export default function MedicineMaster() {
   };
 
   return (
-    <DashboardLayout>
-      <div className="p-6 max-w-2xl mx-auto space-y-6">
+    <div className="max-w-3xl space-y-6 p-4">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -228,7 +225,7 @@ export default function MedicineMaster() {
         <p className="text-xs text-muted-foreground text-right">
           Total: {medicines.length} medicines
         </p>
-      </div>
-    </DashboardLayout>
+    </div>
   );
 }
+

@@ -27,7 +27,20 @@ export function useDashboardStats() {
       const [patients, appointments, billing, beds] = await Promise.all([
         readBranchTable("patients", selectedBranchId), readBranchTable("appointments", selectedBranchId),
         readBranchTable("billing", selectedBranchId), cacheGetAll("beds")]);
-      return { todayPatients: patients.length, todayAppointments: appointments.filter(a => a.date === today).length,
+      const billsByDate = new Map<string, number>();
+      for (const bill of billing) {
+        const date = businessDate(bill.created_at);
+        billsByDate.set(date, (billsByDate.get(date) || 0) + 1);
+      }
+      const weeklyBills = Array.from({ length: 7 }, (_, index) => {
+        const date = businessDate(new Date(`${today}T12:00:00+05:30`).getTime() - (6 - index) * 86_400_000);
+        return { date, count: billsByDate.get(date) || 0 };
+      });
+      const todayRegisteredPatients = new Set(patients.filter(patient => patient.created_at && businessDate(patient.created_at) === today).map(patient => String(patient.id).replace(/^local_/, "")));
+      for (const bill of billing) {
+        if (bill.patient_id && businessDate(bill.created_at) === today) todayRegisteredPatients.add(String(bill.patient_id).replace(/^local_/, ""));
+      }
+      return { weeklyBills, todayRegisteredPatients: todayRegisteredPatients.size, todayPatients: patients.length, todayAppointments: appointments.filter(a => a.date === today).length,
         pendingPayments: billing.reduce((sum,b) => sum + Math.max(Number(b.amount || 0)-Number(b.discount || 0)-Number(b.amount_paid || 0),0),0),
         todayRevenue: collectionRows(billing).filter(b => businessDate(b.created_at) === today).reduce((sum,b) => sum+Number(b.amount_paid || 0),0),
         bedsOccupied: beds.filter(b => b.status === "occupied").length, totalBeds: beds.length };
@@ -380,3 +393,4 @@ export function useDeletePatient() {
     },
   });
 }
+

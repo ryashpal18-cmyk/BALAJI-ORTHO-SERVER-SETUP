@@ -162,6 +162,7 @@ const App = () => {
                   <Route path="/products" element={<ProtectedRoute><Products /></ProtectedRoute>} />
                   <Route path="/follow-ups" element={<ProtectedRoute><FollowUps /></ProtectedRoute>} />
               <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
+              <Route path="/add-medicine" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
                   <Route path="/due-amount" element={<ProtectedRoute><DueAmount /></ProtectedRoute>} />
                   <Route path="/cash-tally" element={<ProtectedRoute><CashTally /></ProtectedRoute>} />
                   <Route path="/daily-cash-book" element={<ProtectedRoute><DailyCashBook /></ProtectedRoute>} />
@@ -201,3 +202,4 @@ const App = () => {
 };
 
 export default App;
+
