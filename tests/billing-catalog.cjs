@@ -1,13 +1,17 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const path = require('node:path');
 const ts = require('typescript');
 const storage = new Map();
 const localStorage = { getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,v) };
 function load(file) {
  const exports = {};
- const source = ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname,'..',file),'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext(source,{exports,localStorage,crypto:require('node:crypto').webcrypto});
+ const source = ts.transpileModule(fs.readFileSync(path.join(__dirname,'..',file),'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ vm.runInNewContext(source,{
+   exports, localStorage, crypto: require('node:crypto').webcrypto,
+   require: relative => load(path.join(path.dirname(file), relative + '.ts')),
+ });
  return exports;
 }
 const c = load('src/lib/appConfig.ts');
@@ -26,3 +30,17 @@ console.log('PASS saved catalog add/edit/delete, persistence, validation, keywor
 const sms=load('src/lib/billSmsMessage.ts');
 for(const [service,category] of [['PU Cast','cast'],['POP Slab','slab'],['Plaster Slab','slab'],['Cast Removal','removal'],['cast rmove','removal'],['X-Ray','xray']]) assert.equal(sms.billCareCategory(service),category);
 console.log('PASS service-specific SMS classifications');
+
+const { medicineBillItem, medicineCharge, readMedicineItem } = load('src/lib/medicineBilling.ts');
+const item = medicineBillItem({ name: 'Sample: Tablet | Pack', rate: 12.75, quantity: 3 });
+assert.equal(item.amount, '38.25');
+assert.doesNotMatch(item.name, /[:|]/);
+const saved = readMedicineItem(item.name, item.amount);
+assert.equal(saved.name, 'Sample： Tablet ｜ Pack');
+assert.equal(saved.quantity, 3);
+assert.equal(saved.rate, 12.75);
+assert.equal(medicineCharge({ ...saved, quantity: 2 }), 25.5);
+assert.equal(readMedicineItem('OPD Consultation', '250'), null);
+assert.equal(readMedicineItem('Medicine · Sample × 0', '0'), null);
+assert.equal(readMedicineItem('Medicine · Sample × 1', ''), null);
+console.log('PASS medicine invoice quantity, historical unit rate, and service compatibility');

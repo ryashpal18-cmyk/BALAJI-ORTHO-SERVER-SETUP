@@ -11,7 +11,7 @@ const TABLE_PAGES = {
   xray_reports: ['/reports','/ortho'], report_payments: ['/reports','/analytics'],
   cash_book_entries: ['/daily-cash-book'], cash_book_days: ['/daily-cash-book'],
   payments: ['/billing','/daily-cash-book','/cash-tally'],
-  medicines: ['/inventory','/medicine-master','/patient-medicine'], stock_movements: ['/inventory'],
+  medicines: ['/inventory','/medicine-master','/patient-medicine','/products'], stock_movements: ['/inventory'],
   medicine_entries: ['/patient-medicine','/medicine-commission'], invoice_medicine_mapping: ['/patient-medicine','/medicine-commission'],
   patient_medicines: ['/patient-medicine','/opd'], sms_logs: ['/sms-logs','/whatsapp','/due-amount','/billing','/ortho'],
   insurance_claims: ['/insurance-claims'], booking_requests: ['/booking-requests'],
@@ -93,8 +93,11 @@ function authorize(channel, args, store) {
   if (p.role === 'admin') return;
   if (channel === 'messaging:billSmsEnabled') return assertTable('billing');
   if (channel === 'offline:refreshCashDays') return assertTable('cash_book_days');
-  if (channel === 'offline:cacheGetAll') return assertTable(args[0]);
-  if (channel === 'offline:cacheGetRow') return assertTable(args[0]?.table); // result filtered in handler
+  if (channel === 'offline:cacheGetAll' || channel === 'offline:cacheGetRow') {
+    const table = channel === 'offline:cacheGetAll' ? args[0] : args[0]?.table;
+    if (table === 'medicines' && p.pages.includes('/billing')) return;
+    return assertTable(table); // rows remain filtered in handler
+  }
   if (channel.startsWith('offline:cache')) {
     const a=args[0] || {}; assertTable(a.table);
     if (channel === 'offline:cacheDeleteRow') throw new Error('Administrator permission required');
@@ -141,3 +144,4 @@ function authorize(channel, args, store) {
 }
 function filterBranches(rows) { const p=getPrincipal(); return !p ? [] : p.role==='admin'||p.branchIds==null ? rows : rows.filter(r=>p.branchIds.includes(r.branch_id)); }
 module.exports = { filterBranches, filterRows, rowAllowed, canMutation, setPrincipal, getPrincipal, canTable, authorize, TABLE_PAGES };
+

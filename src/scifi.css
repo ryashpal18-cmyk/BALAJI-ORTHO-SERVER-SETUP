@@ -1,0 +1,582 @@
+/* Clinic sci-fi visual theme. Print layouts use their existing styles. */
+@media screen {
+  :root[data-visual-theme="scifi"] {
+    color-scheme: dark;
+    --background: 209 48% 7%;
+    --foreground: 197 38% 94%;
+    --card: 207 41% 12%;
+    --card-foreground: 197 38% 94%;
+    --popover: 207 41% 12%;
+    --popover-foreground: 197 38% 94%;
+    --primary: 185 79% 56%;
+    --primary-foreground: 208 64% 10%;
+    --secondary: 257 39% 28%;
+    --secondary-foreground: 244 78% 94%;
+    --muted: 207 31% 17%;
+    --muted-foreground: 202 27% 72%;
+    --accent: 195 48% 19%;
+    --accent-foreground: 187 92% 81%;
+    --border: 198 34% 29%;
+    --input: 198 34% 29%;
+    --ring: 185 89% 57%;
+    --sidebar-background: 209 53% 9%;
+    --sidebar-foreground: 197 38% 94%;
+    --radius: 0.4rem;
+  }
+
+  [data-visual-theme="scifi"] :is(.clinic-shell, .clinic-login) {
+    background:
+      radial-gradient(ellipse at 80% 2%, #27305665, transparent 45%),
+      linear-gradient(#2d7c8c15 1px, transparent 1px),
+      linear-gradient(90deg, #2d7c8c15 1px, transparent 1px),
+      #09131d;
+    background-size: auto, 36px 36px, 36px 36px, auto;
+    background-attachment: fixed;
+  }
+
+  [data-visual-theme="scifi"] .clinic-login-card {
+    border: 1px solid #3b8ea4;
+    border-radius: 6px 20px !important;
+  }
+
+  [data-visual-theme="scifi"] .clinic-login-card-header {
+    background: linear-gradient(125deg, #162e45, #143a47 57%, #242649) !important;
+  }
+
+  [data-visual-theme="scifi"] .clinic-login-card-body {
+    background: #12232f !important;
+  }
+
+  [data-visual-theme="scifi"] .clinic-login-card-body :is(p, label):not([role="alert"]) {
+    color: #b9d5e2 !important;
+  }
+
+  [data-visual-theme="scifi"] .clinic-login-card-body [role="alert"] {
+    color: #ff9bab !important;
+  }
+
+  [data-visual-theme="scifi"] .clinic-toolbar,
+  [data-visual-theme="scifi"] [data-sidebar="sidebar"] {
+    background: linear-gradient(128deg, #101f2f, #08131e 72%) !important;
+    border-color: #2d6173 !important;
+  }
+
+  [data-visual-theme="scifi"] .clinic-toolbar {
+    box-shadow: 0 5px 26px #02070c80 !important;
+  }
+
+  [data-visual-theme="scifi"] [data-sidebar="sidebar"] {
+    box-shadow: inset -1px 0 #23606c;
+  }
+
+  [data-visual-theme="scifi"] .sidebar-link[aria-current="page"] {
+    background: linear-gradient(110deg, #145365, #143040) !important;
+    box-shadow: inset 0 0 0 1px #46dde3, 0 0 14px #30dfec28 !important;
+    color: #edfdff !important;
+  }
+
+  [data-visual-theme="scifi"] .sidebar-link:hover {
+    background-color: #193343 !important;
+    color: #f2fcff !important;
+  }
+
+  [data-visual-theme="scifi"] .module-header {
+    background: none;
+    color: #e5faff;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  [data-visual-theme="scifi"] .dash-card,
+  [data-visual-theme="scifi"] .clinic-shell .bg-card {
+    background: linear-gradient(125deg, #112634, #0d1b28) !important;
+    color: #e7f5fb !important;
+    border: 1px solid #33596a !important;
+    border-radius: 7px !important;
+    box-shadow: 0 8px 22px #020a1380 !important;
+  }
+
+  [data-visual-theme="scifi"] :is(.card, [data-slot="card"])::before {
+    background: linear-gradient(90deg, #44dee9, #8a71dc);
+    animation: none;
+  }
+
+  [data-visual-theme="scifi"] .dash-card:hover {
+    transform: none !important;
+    box-shadow: 0 8px 25px #020711a0, 0 0 15px #4ddaea1c !important;
+  }
+
+  [data-visual-theme="scifi"] :is(.card-title, [data-slot="card-title"], table thead th) {
+    color: #bfdee9 !important;
+  }
+
+  [data-visual-theme="scifi"] table thead tr {
+    background: #18303e !important;
+  }
+
+  [data-visual-theme="scifi"] table tbody tr:hover {
+    background: #1b364588 !important;
+    transform: none !important;
+  }
+
+  [data-visual-theme="scifi"] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    background: #0c1924 !important;
+    color: #e7f6fc !important;
+    border-color: #375767 !important;
+    border-radius: 6px !important;
+  }
+
+  [data-visual-theme="scifi"] :is(input, select, textarea):focus {
+    border-color: #5be5f1 !important;
+    box-shadow: 0 0 0 3px #50dcf22b !important;
+  }
+
+  [data-visual-theme="scifi"] [role="tablist"] {
+    background: #0b1a26 !important;
+    border-color: #335767 !important;
+  }
+
+  [data-visual-theme="scifi"] [role="tab"]:not([data-state="active"]) {
+    color: #afc6d3 !important;
+  }
+
+  [data-visual-theme="scifi"] [role="tab"][data-state="active"],
+  [data-visual-theme="scifi"] :is(button.bg-primary, .btn-primary, .clinic-toolbar-action) {
+    background: linear-gradient(120deg, #15536a, #123344) !important;
+    animation: none !important;
+    color: #edfcff !important;
+    border: 1px solid #3fa6bc !important;
+    box-shadow: 0 4px 15px #0007, inset 0 0 14px #47e9ff12 !important;
+    border-radius: 6px !important;
+  }
+
+  [data-visual-theme="scifi"] :is(button.bg-primary, .clinic-toolbar-action):hover {
+    box-shadow: 0 0 15px #4eeaff55 !important;
+  }
+
+  [data-visual-theme="scifi"] .clinic-action:focus-visible {
+    outline: 2px solid #a4f9ff;
+    outline-offset: -4px;
+  }
+
+  .clinic-dashboard-detail,
+  .clinic-dashboard-actions {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .clinic-dashboard-detail > * {
+    min-width: 0;
+  }
+
+  .clinic-click-ring {
+    position: absolute;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--hologram);
+    box-shadow: 0 0 7px var(--hologram), inset 0 0 4px var(--hologram);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  [data-visual-theme="scifi"] .stat-card {
+    --hologram: #61ebff;
+    background: linear-gradient(120deg, #142e3c, #0e1e2e) !important;
+    border: 1px solid #3d727e !important;
+    border-radius: 4px 13px !important;
+    box-shadow: 0 6px 20px #030a12a0 !important;
+  }
+
+  [data-visual-theme="scifi"] .stat-card[data-tone="secondary"] { --hologram: #bca4ff; }
+  [data-visual-theme="scifi"] .stat-card[data-tone="success"] { --hologram: #7ff6bf; }
+  [data-visual-theme="scifi"] .stat-card[data-tone="warning"] { --hologram: #ffd68b; }
+  [data-visual-theme="scifi"] .stat-card[data-tone="destructive"] { --hologram: #ffa2ac; }
+
+  [data-visual-theme="scifi"] .clinic-stat-icon {
+    background: color-mix(in srgb, var(--hologram) 13%, #111f2e) !important;
+    border: 1px solid color-mix(in srgb, var(--hologram) 46%, #0d1b28);
+    box-shadow: inset 0 0 14px #a6e9ff21;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-visual-theme="scifi"] :is(.clinic-action, .stat-card, .dash-card, .zoom-hover, .dash-animate, .page-enter) {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@media print {
+  .clinic-anatomy-panel { display: none !important; }
+}
+
+@media screen {
+  [data-visual-theme="scifi"] {
+    --command-edge: #4b8e9e;
+    --command-cut: polygon(17px 0, calc(100% - 15px) 0, 100% 15px, 100% calc(100% - 17px), calc(100% - 17px) 100%, 0 100%, 0 17px);
+  }
+
+  [data-visual-theme="scifi"] .clinic-shell {
+    background:
+      radial-gradient(ellipse at 48% 0%, #102535 0%, transparent 52%),
+      repeating-linear-gradient(0deg, transparent 0 31px, #4ab4c20d 31px 32px),
+      repeating-linear-gradient(90deg, transparent 0 31px, #4ab4c20d 31px 32px),
+      #08121a;
+    background-attachment: fixed;
+  }
+
+  [data-visual-theme="scifi"] .clinic-toolbar {
+    border-bottom: 1px solid #52cde18a !important;
+  }
+
+  [data-visual-theme="scifi"] [data-command-dashboard="true"] .clinic-toolbar-action {
+    display: none !important;
+  }
+
+  [data-visual-theme="scifi"] .clinic-sidebar-brand > div {
+    background: linear-gradient(116deg, #123238, #101925 75%) !important;
+    border-bottom: 1px solid #67c8df65;
+  }
+
+  [data-visual-theme="scifi"] .sidebar-link[data-main-navigation="true"] {
+    width: calc(100% - 16px);
+    min-height: 42px;
+    color: #e1edf3 !important;
+    font-size: 14px !important;
+    border-radius: 4px !important;
+  }
+
+  [data-visual-theme="scifi"] .sidebar-link svg {
+    color: #9bf2fb !important;
+  }
+
+  [data-visual-theme="scifi"] .sidebar-link[aria-current="page"] {
+    clip-path: var(--command-cut);
+    background: linear-gradient(110deg, #174354, #0d2430) !important;
+  }
+
+  .clinic-command-dashboard {
+    display: grid;
+    gap: clamp(14px, 1.35vw, 24px);
+  }
+
+  .clinic-dashboard-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: clamp(14px, 1.35vw, 24px);
+    align-items: stretch;
+  }
+
+  .clinic-dashboard-work {
+    display: grid;
+    align-content: start;
+    gap: clamp(13px, 1.3vw, 22px);
+    min-width: 0;
+  }
+
+  .clinic-dashboard-title {
+    color: #e6faff;
+    font-size: clamp(1.75rem, 2.55vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.13;
+    letter-spacing: -.04em;
+    margin: 0;
+  }
+
+  .clinic-dashboard-title::after {
+    content: "";
+    display: block;
+    width: 3.2rem;
+    height: 3px;
+    margin-top: .6rem;
+    background: #44eaff;
+    box-shadow: 0 0 12px #44eaff70;
+  }
+
+  .clinic-anatomy-panel {
+    position: relative;
+    isolation: isolate;
+    min-height: 330px;
+    overflow: hidden;
+    clip-path: var(--command-cut);
+    background: #65d9ef;
+  }
+
+  .clinic-anatomy-panel::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 1.5px;
+    clip-path: var(--command-cut);
+    background:
+      repeating-linear-gradient(0deg, transparent 0 19px, #4ab4c214 19px 20px),
+      repeating-linear-gradient(90deg, transparent 0 19px, #4ab4c214 19px 20px),
+      radial-gradient(ellipse at 50% 48%, #102f42, #07141e 73%);
+  }
+
+  .clinic-anatomy-panel :is(canvas, img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .clinic-anatomy-preview {
+    object-fit: contain;
+  }
+
+  .clinic-anatomy-canvas {
+    opacity: 0;
+  }
+
+  .clinic-anatomy-canvas[data-ready="true"] {
+    animation: clinic-hologram-fade 550ms ease-out both;
+  }
+
+  @keyframes clinic-hologram-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .clinic-command-dashboard .clinic-dashboard-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(10px, 1.15vw, 20px);
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-dashboard button.clinic-action,
+  [data-visual-theme="scifi"] .clinic-command-stat,
+  [data-visual-theme="scifi"] .clinic-command-panel {
+    --glass-hi: #122b37;
+    --glass-lo: #0a1821;
+    --glass-rim: #66bbc9;
+    --hologram: #72ebfb;
+    position: relative;
+    isolation: isolate;
+    clip-path: var(--command-cut);
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: linear-gradient(120deg, var(--glass-rim), #335466 43%, var(--glass-rim)) !important;
+    box-shadow: none !important;
+  }
+
+  [data-visual-theme="scifi"] :is(button.clinic-action, .clinic-command-stat, .clinic-command-panel)::before {
+    position: absolute;
+    content: "";
+    inset: 1.25px;
+    z-index: -1;
+    clip-path: var(--command-cut);
+    background: linear-gradient(122deg, var(--glass-hi), var(--glass-lo) 82%);
+    pointer-events: none;
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-dashboard button.clinic-action {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    gap: clamp(8px, 1vw, 21px);
+    height: clamp(108px, 10vw, 160px);
+    padding: 6px clamp(10px, 1.4vw, 22px);
+    color: #effbff !important;
+    font-size: clamp(1rem, 1.75vw, 1.85rem);
+    letter-spacing: -.035em;
+    font-weight: 750 !important;
+    transition: transform 145ms ease, filter 145ms ease !important;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.14;
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-dashboard button.clinic-action[data-tone="cyan"] {
+    --glass-hi: #07374e;
+    --glass-lo: #071d2b;
+    --glass-rim: #59f2ff;
+    --hologram: #61eeff;
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-dashboard button.clinic-action[data-tone="teal"] {
+    --glass-hi: #0c434a;
+    --glass-lo: #081e28;
+    --glass-rim: #64e1e1;
+    --hologram: #82ffea;
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-dashboard button.clinic-action[data-tone="violet"],
+  [data-visual-theme="scifi"] .clinic-command-stat[data-tone="violet"] {
+    --glass-hi: #252744;
+    --glass-lo: #13182a;
+    --glass-rim: #b89bff;
+    --hologram: #b89bff;
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-dashboard button.clinic-action:hover {
+    transform: translateY(-2px) !important;
+    filter: brightness(1.22);
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-dashboard button.clinic-action:active {
+    transform: scale(.98) !important;
+    filter: brightness(1.32);
+  }
+
+  [data-visual-theme="scifi"] .clinic-hologram-icon,
+  [data-visual-theme="scifi"] .clinic-command-dashboard button.clinic-action .clinic-hologram-icon {
+    color: var(--hologram) !important;
+    width: clamp(48px, 5vw, 84px);
+    height: auto;
+    flex: 0 0 auto;
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hologram) 48%, transparent));
+  }
+
+  .clinic-command-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(10px, 1.1vw, 20px);
+  }
+
+  .clinic-command-stat {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: clamp(6px, 1vw, 16px);
+    min-height: clamp(75px, 6.35vw, 112px);
+    padding: 10px clamp(6px, 1vw, 18px);
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-stat .clinic-hologram-icon {
+    width: clamp(37px, 4.5vw, 74px);
+  }
+
+  .clinic-command-stat-copy {
+    min-width: 0;
+    border-left: 1px solid #83bdcf55;
+    padding-left: clamp(7px, 1vw, 16px);
+  }
+
+  .clinic-command-stat-copy p {
+    font-size: clamp(.73rem, 1.18vw, 1.15rem);
+    line-height: 1.12;
+    color: #d0e5ee;
+  }
+
+  .clinic-command-stat-copy strong {
+    display: block;
+    margin-top: 6px;
+    font-size: clamp(1.1rem, 2.35vw, 2.55rem);
+    line-height: 1;
+    letter-spacing: -.045em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .clinic-command-dashboard .clinic-dashboard-detail {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-panel {
+    --glass-hi: #10242e;
+    --glass-lo: #0b1922;
+    --glass-rim: #64b5c3;
+  }
+
+  [data-visual-theme="scifi"] .clinic-command-panel h3 {
+    font-size: clamp(1.18rem, 1.65vw, 1.8rem) !important;
+    color: #edf8fc !important;
+    letter-spacing: -.025em;
+  }
+
+  .clinic-recent-entries {
+    max-height: 215px;
+    overflow: auto;
+  }
+
+  .clinic-recent-entries table {
+    width: 100%;
+    min-width: 21rem;
+    font-size: .86rem;
+  }
+
+  .clinic-recent-entries th,
+  .clinic-recent-entries td {
+    text-align: left;
+    padding: 9px 8px;
+    border-bottom: 1px solid #355669;
+  }
+
+  .clinic-recent-entries th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #18313e;
+  }
+
+  .clinic-entry-status {
+    display: inline-block;
+    border: 1px solid #ae8ef0;
+    border-radius: 999px;
+    padding: 2px 8px;
+    color: #efe5ff;
+    background: linear-gradient(125deg, #422e61, #231e40);
+  }
+
+  .clinic-entry-status[data-paid="true"] {
+    border-color: #44bdc3;
+    color: #daffff;
+    background: linear-gradient(125deg, #12615d, #123e4d);
+  }
+
+  [data-command-dashboard="true"] :is(button, .sidebar-link, .clinic-command-stat) svg {
+    transform-origin: center;
+    transition: transform 220ms ease, filter 220ms ease;
+  }
+
+  [data-command-dashboard="true"] :is(button, .sidebar-link, .clinic-command-stat):is(:hover, :focus-visible) svg {
+    transform: translateY(-3px) scale(1.13);
+    filter: drop-shadow(0 0 7px var(--hologram, #71e9ff));
+  }
+
+  [data-command-dashboard="true"] :is(button, .sidebar-link):active svg {
+    transform: translateY(1px) scale(.9);
+  }
+
+  [data-command-dashboard="true"] .clinic-hologram-icon {
+    animation: clinic-icon-in 425ms cubic-bezier(.19,.7,.29,1) backwards;
+  }
+
+  [data-command-dashboard="true"] :is(.clinic-action, .clinic-command-stat):nth-child(2) .clinic-hologram-icon { animation-delay: 70ms; }
+  [data-command-dashboard="true"] :is(.clinic-action, .clinic-command-stat):nth-child(3) .clinic-hologram-icon { animation-delay: 140ms; }
+  [data-command-dashboard="true"] .clinic-command-stat:nth-child(4) .clinic-hologram-icon { animation-delay: 210ms; }
+
+  @keyframes clinic-icon-in {
+    from { opacity: .25; transform: translateY(6px) scale(.84); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (max-width: 1050px) {
+    .clinic-command-dashboard .clinic-dashboard-detail { grid-template-columns: minmax(0, 1fr); }
+    .clinic-command-stat-copy strong { font-size: clamp(.9rem, 2.15vw, 1.8rem); }
+  }
+
+  @media (max-width: 860px) {
+    .clinic-dashboard-top { grid-template-columns: minmax(0, 1fr); }
+    .clinic-anatomy-panel { min-height: 335px; }
+  }
+
+  @media (max-width: 450px) {
+    .clinic-command-dashboard .clinic-dashboard-actions { grid-template-columns: minmax(0, 1fr); }
+    [data-visual-theme="scifi"] .clinic-command-dashboard button.clinic-action {
+      flex-direction: row;
+      height: 68px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .clinic-anatomy-canvas[data-ready="true"] { animation: none; opacity: 1; }
+    [data-command-dashboard="true"] :is(button, .sidebar-link, .clinic-command-stat) svg {
+      animation: none;
+      transition: none;
+      transform: none !important;
+    }
+  }
+}

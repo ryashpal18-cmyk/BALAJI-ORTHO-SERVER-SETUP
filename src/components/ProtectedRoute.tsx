@@ -7,6 +7,7 @@ import { displaySession, webSessionProfile } from "@/lib/localSession";
 import { startAutoSync } from "@/lib/offlineSync";
 import { startAutoBackupScheduler } from "@/lib/backup";
 function pageFor(path: string) {
+  if (path === "/add-medicine") return "/billing";
   if (path.startsWith("/patient-profile/")) return "/opd";
   if (path.startsWith("/recovery-tracker/")) return "/ortho";
   return path;

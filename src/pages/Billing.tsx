@@ -1,3 +1,5 @@
+import { MedicineBillPicker } from "@/components/MedicineBillPicker";
+import { medicineBillItem, medicineCharge, readMedicineItem, type MedicineLine } from "@/lib/medicineBilling";
 import invoiceLogo from "../../public/bj-opd-icon.png?inline";
 import { getClinicProfile } from "@/lib/clinicProfile";
 import { requireClinicProfile } from "@/lib/clinicProfile";
@@ -51,7 +53,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   useBills,
   useAddBill,
@@ -454,6 +456,8 @@ async function generateAndUploadPDF(bill: any): Promise<string | null> {
 
 export default function Billing() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const medicineFirst = location.pathname === "/add-medicine";
   const { data: bills, isLoading } = useBills();
   const { data: patients } = usePatients();
   const { data: doctors = [] } = useDoctors();
@@ -468,6 +472,7 @@ export default function Billing() {
 
   const [selectedPatient, setSelectedPatient] = useState("");
   const [patientSearch, setPatientSearch] = useState("");
+  const [medicineItems, setMedicineItems] = useState<MedicineLine[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([{ name: "", amount: "" }]);
   const [amountPaid, setAmountPaid] = useState("");
   const [discountAmount, setDiscountAmount] = useState("");
@@ -480,25 +485,15 @@ export default function Billing() {
   const [toDate, setToDate] = useState(toLocalDateInput(new Date()));
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const navPatientConsumedRef = useRef(false);
-
-  // OPD se "navigate('/billing', { state: { patientId, patientName } })" karke aate hain —
-  // Pehle patients list mein dhoondo; offline naye patient ka ID "local_xxx" hota hai
-  // aur cache refresh hone mein thodi der lag sakti hai — isliye match nahi mile to bhi
-  // navState ke patientId + patientName se seedha dialog khol do.
   useEffect(() => {
-    const navState = location.state as { patientId?: string; patientName?: string } | null;
-    if (!navState?.patientId || navPatientConsumedRef.current) return;
-
-    const match = patients?.find((p: any) => p.id === navState.patientId);
-
-    // Match mila ya nahi — dono case mein dialog kholo
-    setSelectedPatient(match?.id || navState.patientId);
-    setPatientSearch(match?.name || navState.patientName || "");
-    setOpen(true);
-    navPatientConsumedRef.current = true;
-  }, [location.state, patients]);
-
+    const state = location.state as { patientId?: string; patientName?: string; createBill?: boolean } | null;
+    const patientId = state?.patientId || (medicineFirst ? new URLSearchParams(location.search).get("patientId") : null);
+    if (patientId) {
+      setSelectedPatient(patientId);
+      setPatientSearch(state?.patientName || "");
+    }
+    if (patientId || state?.createBill || medicineFirst) setOpen(true);
+  }, [location.key, location.search, location.state, medicineFirst]);
 
   const applyRangeMode = (mode: string) => {
     const today = new Date();
@@ -581,7 +576,11 @@ const filteredPatients = useMemo(() => {
     setServices((prev) => prev.map((s, i) => (i === idx ? { ...s, [field]: safeValue } : s)));
   };
 
-  const totalAmount = services.filter(s => s.name.trim() && s.amount.trim()).reduce((sum, s) => sum + Number(s.amount), 0);
+  const validMedicineItems = medicineItems.filter(item => Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
+    Number.isSafeInteger(Math.round(item.rate * 100) * item.quantity));
+  const medicineTotal = validMedicineItems.reduce((sum, item) => sum + medicineCharge(item), 0);
+  const serviceTotal = services.filter(s => s.name.trim() && s.amount.trim()).reduce((sum, s) => sum + Number(s.amount), 0);
+  const totalAmount = Math.round((serviceTotal + medicineTotal) * 100) / 100;
   const xrayTotal = services
     .filter(s => s.name.trim() && s.amount.trim() && isXrayService(s.name))
     .reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
@@ -627,14 +626,17 @@ const filteredPatients = useMemo(() => {
     if (services.some(s => (s.name.trim() || s.amount.trim()) && (!s.name.trim() || !s.amount.trim()))) {
       toast({ title: 'हर service का नाम और रकम भरें', variant: 'destructive' }); return;
     }
+    if (validMedicineItems.length !== medicineItems.length) {
+      toast({ title: "Enter a valid quantity for each medicine", variant: "destructive" }); return;
+    }
     const validServices = services.filter((s) => s.name.trim() && s.amount.trim());
     if (validServices.some(s => !Number.isFinite(Number(s.amount)) || Number(s.amount) < 0) || paidNum < 0 || discountNum < 0 || discountNum > totalAmount) {
       toast({ title: 'रकम और discount जाँचें', variant: 'destructive' }); return;
     }
-    if (!selectedPatient || validServices.length === 0) {
+    if (!selectedPatient || validServices.length + medicineItems.length === 0) {
       toast({
         title: "Error",
-        description: "Patient और कम से कम एक service ज़रूरी है",
+        description: "Patient और कम से कम एक medicine या service ज़रूरी है",
         variant: "destructive",
       });
       return;
@@ -643,7 +645,7 @@ const filteredPatients = useMemo(() => {
     creatingBill.current = true;
     setIsSending(true);
     try {
-      const serviceStr = validServices.map((s) => `${s.name}:${s.amount}`).join("|");
+      const serviceStr = [...validServices, ...medicineItems.map(medicineBillItem)].map((s) => `${s.name}:${s.amount}`).join("|");
       const status = computeStatus();
       const result = await addBill.mutateAsync({
         patient_id: selectedPatient,
@@ -714,12 +716,14 @@ const filteredPatients = useMemo(() => {
       // PDF sirf tab generate hogi jab user manually PDF/WhatsApp button dabaye
 
       setSelectedPatient("");
+      setMedicineItems([]);
       setServices([{ name: "", amount: "" }]);
       setAmountPaid("");
       setDiscountAmount("");
       setPaymentMode("");
       setDoctorChoice(DEFAULT_DOCTOR_VALUE);
       setOpen(false);
+      if (medicineFirst) navigate(`/patient-profile/${encodeURIComponent(selectedPatient)}`, { replace: true });
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {
@@ -781,7 +785,13 @@ const filteredPatients = useMemo(() => {
       const parts = s.trim().split(":");
       return { name: parts[0]?.trim() || "", amount: parts[1]?.trim() || String(bill.amount) };
     });
-    setServices(parsedServices);
+    const medicines = parsedServices.flatMap(({ name, amount }) => {
+      const item = readMedicineItem(name, amount);
+      return item ? [item] : [];
+    });
+    const serviceRows = parsedServices.filter(({ name, amount }) => !readMedicineItem(name, amount));
+    setMedicineItems(medicines);
+    setServices(serviceRows.length ? serviceRows : [{ name: "", amount: "" }]);
     setAmountPaid(String((bill as any).amount_paid || 0));
     setDiscountAmount(String((bill as any).discount || ""));
     setPaymentMode((bill as any).payment_mode || "");
@@ -797,22 +807,25 @@ const filteredPatients = useMemo(() => {
     if (services.some(s => (s.name.trim() || s.amount.trim()) && (!s.name.trim() || !s.amount.trim()))) {
       toast({ title: 'हर service का नाम और रकम भरें', variant: 'destructive' }); return;
     }
+    if (validMedicineItems.length !== medicineItems.length) {
+      toast({ title: "Enter a valid quantity for each medicine", variant: "destructive" }); return;
+    }
     const validServices = services.filter((s) => s.name.trim() && s.amount.trim());
     if (validServices.some(s => !Number.isFinite(Number(s.amount)) || Number(s.amount) < 0) || paidNum < 0 || discountNum < 0 || discountNum > totalAmount) {
       toast({ title: 'रकम और discount जाँचें', variant: 'destructive' }); return;
     }
-    if (validServices.length === 0) {
+    if (validServices.length + medicineItems.length === 0) {
       toast({
         title: "Error",
-        description: "कम से कम एक service ज़रूरी है",
+        description: "कम से कम एक medicine या service ज़रूरी है",
         variant: "destructive",
       });
       return;
     }
     setIsSending(true);
     try {
-      const serviceStr = validServices.map((s) => `${s.name}:${s.amount}`).join("|");
-      const newTotal = validServices.reduce((sum, s) => sum + (parseFloat(s.amount) || 0), 0);
+      const serviceStr = [...validServices, ...medicineItems.map(medicineBillItem)].map((s) => `${s.name}:${s.amount}`).join("|");
+      const newTotal = totalAmount;
       const status = computeStatus();
       await updateBill.mutateAsync({
         id: editingBill.id,
@@ -872,6 +885,7 @@ const filteredPatients = useMemo(() => {
       setEditOpen(false);
       setEditingBill(null);
       setEditReason("");
+      setMedicineItems([]);
       setServices([{ name: "", amount: "" }]);
       setAmountPaid("");
       setDiscountAmount("");
@@ -1166,6 +1180,7 @@ const filteredPatients = useMemo(() => {
           />
         </div>
       </div>
+      {medicineItems.length > 0 && <div className="flex justify-between text-sm"><span>Medicine total</span><strong>₹{medicineTotal.toLocaleString("en-IN")}</strong></div>}
       <div className="flex justify-between text-sm"><span>छूट के बाद देय राशि</span><strong>₹{Math.max(totalAmount - discountNum, 0).toLocaleString()}</strong></div>
       <div className="flex justify-between items-center p-2 rounded-lg border border-dashed">
         <span className="text-xs font-medium text-muted-foreground">Due Amount</span>
@@ -1207,8 +1222,10 @@ const filteredPatients = useMemo(() => {
             <Dialog
               open={open}
               onOpenChange={(v) => {
+                if (!v && creatingBill.current) return;
                 setOpen(v);
                 if (!v) {
+                  setMedicineItems([]);
                   setServices([{ name: "", amount: "" }]);
                   setAmountPaid("");
                   setDiscountAmount("");
@@ -1217,6 +1234,9 @@ const filteredPatients = useMemo(() => {
                   setPaymentMode("");
                   setPatientSearch("");
                   setDoctorChoice(DEFAULT_DOCTOR_VALUE);
+                  if (medicineFirst) {
+                    navigate(selectedPatient ? `/patient-profile/${encodeURIComponent(selectedPatient)}` : "/opd", { replace: true });
+                  }
                 }
               }}
             >
@@ -1226,11 +1246,16 @@ const filteredPatients = useMemo(() => {
                   New Bill
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-lg">
+              <DialogContent className="max-h-[85dvh] max-w-lg overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle className="font-heading">New Bill</DialogTitle>
+                  <DialogTitle className="font-heading">{medicineFirst ? "Add Medicine" : "New Bill"}</DialogTitle>
                 </DialogHeader>
                 <form ref={billFormRef} onSubmit={handleAdd} className="space-y-4">
+                  {medicineFirst && selectedPatient ? (
+                    <p className="rounded-md bg-muted p-2 text-sm">
+                      Patient <strong>{patients?.find(patient => normId(patient.id) === normId(selectedPatient))?.name || patientSearch || "Selected patient"}</strong>
+                    </p>
+                  ) : (
                   <div className="space-y-2">
                     <Label>Patient (Search by name or mobile)</Label>
                     <Input
@@ -1267,8 +1292,11 @@ const filteredPatients = useMemo(() => {
                       </SelectContent>
                     </Select>
                   </div>
+                  )}
+                  {medicineFirst && <MedicineBillPicker items={medicineItems} onChange={setMedicineItems} />}
                   {renderDoctorSelect()}
                   {renderServiceForm()}
+                  {!medicineFirst && <MedicineBillPicker items={medicineItems} onChange={setMedicineItems} />}
                   {renderPaymentSection()}
                   <Button
                     type="submit"
@@ -1363,6 +1391,7 @@ const filteredPatients = useMemo(() => {
             if (!v) {
               setEditingBill(null);
               setEditReason("");
+              setMedicineItems([]);
               setServices([{ name: "", amount: "" }]);
               setAmountPaid("");
               setPaymentMode("");
@@ -1370,7 +1399,7 @@ const filteredPatients = useMemo(() => {
             }
           }}
         >
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-h-[85dvh] max-w-lg overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="font-heading">Edit Bill</DialogTitle>
               {/* 🆕 FIX: pehle edit hone ka pata hi nahi chalta tha. billing
@@ -1390,7 +1419,9 @@ const filteredPatients = useMemo(() => {
                 </p>
               </div>
               {renderDoctorSelect()}
-              {renderServiceForm()}<div className="space-y-1"><Label htmlFor="bill-edit-reason">बिल बदलने का कारण *</Label><Input id="bill-edit-reason" value={editReason} onChange={e => setEditReason(e.target.value)} required placeholder="जैसे गलत रेट सुधारना" /></div>
+              {renderServiceForm()}
+              <MedicineBillPicker items={medicineItems} onChange={setMedicineItems} />
+              <div className="space-y-1"><Label htmlFor="bill-edit-reason">बिल बदलने का कारण *</Label><Input id="bill-edit-reason" value={editReason} onChange={e => setEditReason(e.target.value)} required placeholder="जैसे गलत रेट सुधारना" /></div>
               {renderPaymentSection()}
               <Button data-diagnostic-action="update-bill" type="submit" className="w-full" disabled={updateBill.isPending || isSending}>
                 {isSending
@@ -1600,3 +1631,4 @@ const filteredPatients = useMemo(() => {
     </DashboardLayout>
   );
 }
+
